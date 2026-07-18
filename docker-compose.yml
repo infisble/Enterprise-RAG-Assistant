@@ -37,6 +37,7 @@ services:
         condition: service_started
     environment:
       RAG_API_SECRET_KEY: ${RAG_API_SECRET_KEY:-change-me-in-production}
+      RAG_BOOTSTRAP_ADMIN_TOKEN: ${RAG_BOOTSTRAP_ADMIN_TOKEN:-}
       RAG_CORS_ORIGINS: ${RAG_CORS_ORIGINS:-http://localhost:5173}
       RAG_DATABASE_URL: ${RAG_DATABASE_URL:-postgresql+psycopg2://rag:rag@postgres:5432/rag}
       RAG_QDRANT_URL: ${RAG_QDRANT_URL:-http://qdrant:6333}
