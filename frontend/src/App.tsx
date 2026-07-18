@@ -116,10 +116,11 @@ export default function App() {
   const [chatResult, setChatResult] = useState<ChatResult | null>(null);
   const [activeSessionId, setActiveSessionId] = useState<number | null>(null);
 
-  const [email, setEmail] = useState('admin@example.com');
-  const [password, setPassword] = useState('ChangeMe123!');
-  const [fullName, setFullName] = useState('Admin User');
-  const [teamName, setTeamName] = useState('HR');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [teamName, setTeamName] = useState('');
+  const [bootstrapToken, setBootstrapToken] = useState('');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
   const [visibility, setVisibility] = useState<'private' | 'team' | 'public'>('team');
   const [title, setTitle] = useState('');
@@ -176,7 +177,13 @@ export default function App() {
         await request<User>('/api/auth/register', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password, full_name: fullName, team_name: teamName || null })
+          body: JSON.stringify({
+            email,
+            password,
+            full_name: fullName,
+            team_name: teamName || null,
+            bootstrap_token: bootstrapToken || null
+          })
         });
       }
       const result = await request<{ access_token: string }>('/api/auth/login', {
@@ -268,6 +275,15 @@ export default function App() {
             <>
               <label>Full name<input value={fullName} onChange={(event) => setFullName(event.target.value)} /></label>
               <label>Team<input value={teamName} onChange={(event) => setTeamName(event.target.value)} /></label>
+              <label>
+                Setup token (first administrator only)
+                <input
+                  type="password"
+                  value={bootstrapToken}
+                  onChange={(event) => setBootstrapToken(event.target.value)}
+                  autoComplete="off"
+                />
+              </label>
             </>
           )}
           <button className="primary" disabled={busy}>{busy ? 'Working...' : 'Continue'}</button>

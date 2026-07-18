@@ -6,6 +6,7 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=8)
     full_name: str = Field(min_length=2, max_length=255)
     team_name: str | None = Field(default=None, max_length=120)
+    bootstrap_token: str | None = Field(default=None, min_length=16, max_length=512)
 
 
 class LoginRequest(BaseModel):

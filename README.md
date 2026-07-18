@@ -93,8 +93,15 @@ embeddings.
 
 ## First User Bootstrap
 
-The first registered user becomes `admin`. Later users are created as
-`employee`. Admins can update users through:
+Set `RAG_BOOTSTRAP_ADMIN_TOKEN` to a long random value before exposing the
+registration endpoint. The first account becomes `admin` only when its
+registration includes that setup token. The decision is serialized with a
+PostgreSQL advisory transaction lock, so concurrent registrations cannot create
+multiple initial administrators. Later users are always created as `employee`
+and do not need the token.
+
+The web registration form includes an optional setup-token field. Leave it empty
+after the first administrator exists. Admins can update users through:
 
 ```http
 PATCH /api/auth/users/{user_id}
@@ -209,6 +216,7 @@ Important environment variables:
 
 ```env
 RAG_API_SECRET_KEY=replace-with-a-long-random-secret
+RAG_BOOTSTRAP_ADMIN_TOKEN=replace-with-a-different-long-random-token
 RAG_DATABASE_URL=postgresql+psycopg2://rag:rag@postgres:5432/rag
 RAG_QDRANT_URL=http://qdrant:6333
 RAG_LLM_PROVIDER=mock
@@ -247,6 +255,7 @@ alembic revision --autogenerate -m "describe change"
 ## Production Notes
 
 - Replace `RAG_API_SECRET_KEY` before deployment.
+- Set `RAG_BOOTSTRAP_ADMIN_TOKEN` before the first registration, then rotate or remove it.
 - Use managed Postgres with backups and point-in-time recovery.
 - Protect Qdrant with network policy or API keys; do not expose it publicly.
 - Keep `.env` out of git and rotate any leaked provider credentials.

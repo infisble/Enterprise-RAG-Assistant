@@ -6,6 +6,11 @@ Users authenticate with email/password and receive an HS256 JWT. Passwords are
 hashed with Passlib bcrypt. `RAG_API_SECRET_KEY` must be unique per environment
 and rotated if exposed.
 
+The first administrator must present `RAG_BOOTSTRAP_ADMIN_TOKEN` during
+registration. The API compares it in constant time and serializes the first-user
+decision on PostgreSQL, preventing an unauthenticated race to claim admin access.
+Rotate or unset the bootstrap token after initial provisioning.
+
 ## Roles
 
 - `admin`: full document visibility, user administration, public publishing.
@@ -31,6 +36,7 @@ Visibility rules:
 - Do not expose Qdrant directly on the public internet.
 - Keep `.env` out of git.
 - Use TLS and a managed secret store in production.
+- Keep the JWT signing key and bootstrap token separate.
 - Add audit logs before handling regulated data.
 - Add virus scanning and file-size limits before accepting untrusted uploads at
   scale.

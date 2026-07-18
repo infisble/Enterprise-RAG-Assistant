@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,6 +9,7 @@ class Settings(BaseSettings):
 
     project_name: str = "Enterprise RAG Assistant"
     api_secret_key: str = Field("change-me-in-production", alias="RAG_API_SECRET_KEY")
+    bootstrap_admin_token: SecretStr | None = Field(None, alias="RAG_BOOTSTRAP_ADMIN_TOKEN")
     access_token_minutes: int = Field(720, alias="RAG_ACCESS_TOKEN_MINUTES")
     cors_origins_raw: str = Field("http://localhost:5173", alias="RAG_CORS_ORIGINS")
 

@@ -1,13 +1,18 @@
+import secrets
+
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
+from app.core.request_context import get_request_id
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.models import User, UserRole
-from app.repositories.users import UserRepository
 from app.repositories.observability import ObservabilityRepository
-from app.core.request_context import get_request_id
+from app.repositories.users import UserRepository
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserRead, UserUpdateRequest
+
+BOOTSTRAP_LOCK_ID = 1_713_273_819
 
 
 class AuthService:
@@ -20,9 +25,19 @@ class AuthService:
         if self.users.get_by_email(payload.email):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email is already registered")
 
-        team = self.users.get_or_create_team(payload.team_name) if payload.team_name else None
+        self._lock_initial_admin_registration()
         user_count = self.db.scalar(select(func.count(User.id))) or 0
-        role = UserRole.admin if user_count == 0 else UserRole.employee
+        if user_count == 0:
+            if not self._valid_bootstrap_token(payload.bootstrap_token):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="A valid bootstrap token is required to create the initial administrator",
+                )
+            role = UserRole.admin
+        else:
+            role = UserRole.employee
+
+        team = self.users.get_or_create_team(payload.team_name) if payload.team_name else None
         user = self.users.create(
             email=payload.email,
             full_name=payload.full_name,
@@ -32,6 +47,23 @@ class AuthService:
         )
         self.db.commit()
         return self._read_user(user)
+
+    def _lock_initial_admin_registration(self) -> None:
+        """Serialize the first-user decision on PostgreSQL to prevent two initial admins."""
+
+        bind = self.db.get_bind()
+        if bind.dialect.name == "postgresql":
+            self.db.execute(
+                text("SELECT pg_advisory_xact_lock(:lock_id)"),
+                {"lock_id": BOOTSTRAP_LOCK_ID},
+            )
+
+    @staticmethod
+    def _valid_bootstrap_token(provided_token: str | None) -> bool:
+        configured_token = settings.bootstrap_admin_token
+        if configured_token is None or provided_token is None:
+            return False
+        return secrets.compare_digest(provided_token, configured_token.get_secret_value())
 
     def login(self, payload: LoginRequest) -> TokenResponse:
         user = self.users.get_by_email(payload.email)

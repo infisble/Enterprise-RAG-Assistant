@@ -13,6 +13,15 @@ Services:
 - `backend`: FastAPI and Alembic migrations.
 - `frontend`: nginx-served React build.
 
+## Initial Administrator
+
+1. Generate separate random values for `RAG_API_SECRET_KEY` and
+   `RAG_BOOTSTRAP_ADMIN_TOKEN`.
+2. Start the stack and register the first account with the bootstrap token.
+3. Confirm the account role is `admin`.
+4. Rotate or unset `RAG_BOOTSTRAP_ADMIN_TOKEN` and restart the backend. Existing
+   administrators continue to work; the token is never needed for later users.
+
 ## Migrations
 
 The backend container runs `alembic upgrade head` at startup. For manual
